@@ -402,7 +402,8 @@ Network requirements for Options A and B (running from your own computer)
 - You may need to start the server with the following command so that other
   devices can connect:
 
-      otree devserver 0.0.0.0:8000
+      otree resetdb
+      sudo -E otree prodserver 80
 
 - Everyone must be on the same network (for example, the same classroom
   Wi-Fi). Links sent by email or message will only work for people on that

@@ -1,7 +1,7 @@
 {% extends "global/Page.html" %}
 
 {{ block title }}
-    {{ game_name }} Summary & Feedback
+    {{ game_name }} Summary
 {{ endblock }}
 
 {{ block content }}
@@ -98,10 +98,45 @@
     </div>
 
 
-    <div class="text-center mt-4 mb-5">
-        <h3>
-            Please wait for the experimenter to move you to the next page.
-        </h3>
+    <!-- Leaderboard for this game -->
+    <div class="card shadow-sm border-0 mb-4" style="border-radius: 15px;">
+        <div class="card-body p-4">
+            <h4 class="card-title fw-bold text-secondary mb-3 text-center">{{ game_name }} Leaderboard</h4>
+            <p class="text-muted text-center small">Ranked by points earned in this game.</p>
+            <table class="table table-striped table-hover align-middle text-center mt-3">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Rank</th>
+                        <th>Player Name</th>
+                        <th>Points This Game</th>
+                        <th>Total So Far</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ for p in leaderboard }}
+                    <tr class="{{ if p.is_me }}table-primary fw-bold{{ endif }}">
+                        <td>{{ p.rank }}</td>
+                        <td>{{ p.name }} {{ if p.is_me }}(You){{ endif }}</td>
+                        <td>{{ p.game_points }}</td>
+                        <td>{{ p.total_points }}</td>
+                    </tr>
+                    {{ endfor }}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Hold notice: experimenter advances players from the admin panel -->
+    <div class="card shadow-sm border-0 mb-4 text-center" style="border-radius: 15px;">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-hourglass-split text-primary"></i> Please Wait</h5>
+            <p class="text-muted fs-5 mb-2">
+                Please wait for instructions from your instructor before continuing.
+            </p>
+            <p class="fw-bold text-danger fs-5 mb-0">
+                Please do not close this tab or refresh the page.
+            </p>
+        </div>
     </div>
 
 </div>

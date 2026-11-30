@@ -74,13 +74,23 @@ class Player(BasePlayer):
 
 # --- FUNCTIONS ---
 
+def assign_roles(subsession: Subsession):
+    # 1 = Row, 2 = Column (random, since group_randomly also shuffles id_in_group)
+    for p in subsession.get_players():
+        p.is_row = (p.id_in_group == 1)
+
+
 def creating_session(subsession: Subsession):
     # Randomly rematch players every single round
     subsession.group_randomly()
+    assign_roles(subsession)
 
-    # Assign Roles (1 = Row, 2 = Column)
-    for p in subsession.get_players():
-        p.is_row = (p.id_in_group == 1)
+
+def match_after_everyone_arrives(subsession: Subsession):
+    # Round 1 pairs are redrawn only once ALL participants are in the waiting room,
+    # so arrival order has no effect on who is matched with whom or on roles.
+    subsession.group_randomly()
+    assign_roles(subsession)
 
 
 def set_payoffs(group: Group):
@@ -135,6 +145,21 @@ class Instructions(Page):
         }
 
 
+class WaitingRoom(WaitPage):
+    wait_for_all_groups = True
+    after_all_players_arrive = match_after_everyone_arrives
+    title_text = "Waiting Room"
+    body_text = (
+        "Please wait until all participants have joined. "
+        "Once everyone is here, you will be randomly matched and the game will begin. "
+        "Please do not close this tab."
+    )
+
+    @staticmethod
+    def is_displayed(player: Player):
+        return player.round_number == 1
+
+
 class Submission(Page):
     form_model = 'player'
     form_fields = ['choice']
@@ -183,6 +208,9 @@ class ExperimenterPauseWaitPage(WaitPage):
 
 
 class GameFeedback(Page):
+    # Results + leaderboard for the game just finished. No Next button:
+    # players stay here until the experimenter advances them from the admin panel.
+
     @staticmethod
     def is_displayed(player: Player):
         return player.round_number % C.ROUNDS_PER_GAME == 0
@@ -239,7 +267,21 @@ class GameFeedback(Page):
                 'pct': pct
             }
 
+        # 4. Leaderboard for this game (ranked by points in this game, with running total)
+        leaderboard = []
+        for p in player.subsession.get_players():
+            leaderboard.append({
+                'name': p.in_round(1).field_maybe_none('player_name') or f"Player {p.id_in_subsession}",
+                'game_points': int(sum([r.payoff for r in p.in_rounds(start_round, end_round)])),
+                'total_points': int(sum([r.payoff for r in p.in_all_rounds()])),
+                'is_me': p.participant.id == player.participant.id,
+            })
+        leaderboard.sort(key=lambda x: x['game_points'], reverse=True)
+        for index, row in enumerate(leaderboard):
+            row['rank'] = index + 1
+
         return {
+            'leaderboard': leaderboard,
             'game_name': C.GAMES[game_idx]['name'],
             'game_total_points': int(game_total_points),
             'round_stats': round_stats,
@@ -349,6 +391,7 @@ class ThankYou(Page):
 
 page_sequence = [
     Instructions,
+    WaitingRoom,
     Submission,
     ResultsWaitPage,
     RoundResults,
